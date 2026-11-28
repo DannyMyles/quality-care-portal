@@ -1,4 +1,5 @@
 import { InfoIcon } from "@/components/icons"
+import { RecordHistory } from "@/components/audit/record-history"
 import { PageHeader } from "@/components/shared/page-header"
 import { PrintLink } from "@/components/shared/print-link"
 import { RecordTable } from "@/components/shared/record-table"
@@ -61,6 +62,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<{ n
       <p className="text-right text-sm font-medium tabular-nums">
         Total {formatKes(entry.total_debit, true)} debit · {formatKes(entry.total_credit, true)} credit
       </p>
+      <RecordHistory doctype="Journal Entry" name={name} />
     </div>
   )
 }

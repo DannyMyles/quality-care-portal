@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/forms/action-button"
+import { RecordHistory } from "@/components/audit/record-history"
 import { DeleteButton } from "@/components/forms/delete-button"
 import { FormDialog } from "@/components/forms/form-dialog"
 import { DetailList } from "@/components/shared/detail-list"
@@ -90,6 +91,7 @@ export default async function RecurringChargePage({ params }: { params: Promise<
           empty="No invoices yet. The first is made on its due day."
         />
       </section>
+      <RecordHistory doctype="Recurring Charge" name={name} />
     </div>
   )
 }

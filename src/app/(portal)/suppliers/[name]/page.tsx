@@ -1,4 +1,5 @@
 import { DetailList } from "@/components/shared/detail-list"
+import { RecordHistory } from "@/components/audit/record-history"
 import { EmailButton } from "@/components/email/email-button"
 import { EmailHistory } from "@/components/email/email-history"
 import { PageHeader } from "@/components/shared/page-header"
@@ -81,6 +82,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ name:
         </div>
       )}
       {data.emails.length > 0 && <EmailHistory rows={data.emails} />}
+      <RecordHistory doctype="Supplier" name={name} />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { isQualityCare, shortCompany } from "@/lib/company"
+import { SecurityAlerts } from "@/components/audit/security-alerts"
 import Link from "next/link"
 import { AlertTriangle, Award, Calendar, CheckCircle2, ChevronRight, InfoIcon, Tractor, UsersRound } from "@/components/icons"
 import { DivergingBars, RankedBars } from "@/components/charts/bars"
@@ -29,6 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const label = describeRange(range.from, range.to)
   return (
     <div className="flex flex-col gap-6">
+      {me.can.alerts && <SecurityAlerts />}
       <DashboardHeader
         firstName={me.full_name.split(" ")[0]}
         subtitle={overview ? `How ${shortCompany(me.company)} is doing, and what needs you next.` : "Your work at a glance."}

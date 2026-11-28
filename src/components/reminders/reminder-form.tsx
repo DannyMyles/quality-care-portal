@@ -37,7 +37,7 @@ function Days({ id, label, value, disabled, onChange }: { id: string; label: str
 /** Which reminder emails go out, and when. Saved together. */
 export function ReminderForm({ settings, canEdit }: { settings: ReminderSettings; canEdit: boolean }) {
   const router = useRouter()
-  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, typeof value === "number" && ["invoices", "hires_due", "hires_late", "certificates", "feedback_requests", "email_receipts"].includes(key) ? !!value : String(value ?? "")])) as Values)
+  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, typeof value === "number" && ["invoices", "hires_due", "hires_late", "certificates", "feedback_requests", "email_receipts", "security_emails"].includes(key) ? !!value : String(value ?? "")])) as Values)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = (key: keyof ReminderSettings) => (value: string | boolean) => setValues((current) => ({ ...current, [key]: value }))
@@ -82,6 +82,13 @@ export function ReminderForm({ settings, canEdit }: { settings: ReminderSettings
       </section>
       <section className={panel}>
         <Toggle id="email_receipts" label="Receipts" hint="Emails the customer their receipt, as a PDF, when a payment comes in: recorded here, paid through Pay Now, or matched from M-Pesa." checked={on("email_receipts")} disabled={locked} onChange={set("email_receipts")} />
+      </section>
+      <section className={panel}>
+        <Toggle id="security_emails" label="Email security alerts to Directors" hint="Repeated failed sign-ins, M-Pesa channel changes, someone's access changed, and large cancellations. They always show on the dashboard too." checked={on("security_emails")} disabled={locked} onChange={set("security_emails")} />
+        <div className="flex items-center justify-between gap-3 pl-7">
+          <Label htmlFor="large_amount" className="text-sm font-normal text-[#5E6182]">A cancellation counts as large from (KES)</Label>
+          <Input id="large_amount" type="number" min={0} step={1000} className="h-8 w-28" value={text("large_amount")} disabled={locked} onChange={(event) => set("large_amount")(event.target.value)} />
+        </div>
       </section>
       <section className={panel}>
         <Label htmlFor="copy_to" className="text-sm font-medium">Send a copy of every reminder to</Label>

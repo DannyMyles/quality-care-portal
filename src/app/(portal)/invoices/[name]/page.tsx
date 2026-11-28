@@ -1,4 +1,5 @@
 import { CopyPayLink } from "@/components/forms/copy-pay-link"
+import { RecordHistory } from "@/components/audit/record-history"
 import { paymentFields } from "@/components/forms/fields"
 import { ActionButton } from "@/components/forms/action-button"
 import { FormDialog } from "@/components/forms/form-dialog"
@@ -123,6 +124,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ name: 
         />
       </section>
       {(data.emails.length > 0 || (invoice.docstatus === 1 && me.mail.send.invoice)) && <EmailHistory rows={data.emails} />}
+      <RecordHistory doctype="Sales Invoice" name={name} />
     </div>
   )
 }

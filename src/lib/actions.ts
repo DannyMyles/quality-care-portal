@@ -338,3 +338,4 @@ export const updateCustomer = async (name: string, values: FormValues) => run<st
 export const createTrainer = async (values: FormValues) =>
   run<string>("create_supplier", { supplier_name: values.supplier_name, supplier_group: "Trainers", supplier_type: "Individual", tax_id: values.tax_id || undefined, tax_withholding_category: "WHT 5% Professional Fees" })
 export const submitJournal = async (name: string) => run<string>("submit_journal", { name })
+export const markAlertSeen = async (name: string) => run<string>("mark_alert_seen", { name })

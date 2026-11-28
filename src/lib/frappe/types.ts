@@ -50,6 +50,8 @@ export interface Can {
   hires: boolean
   reminders: boolean
   recurring: boolean
+  audit: boolean
+  alerts: boolean
   add_items: boolean
   edit_invoices: boolean
   edit_recurring: boolean
@@ -439,6 +441,8 @@ export interface ReminderSettings {
   certificate_days_before: number
   feedback_requests: number
   email_receipts: number
+  security_emails: number
+  large_amount: number
   copy_to?: string | null
 }
 
@@ -466,4 +470,42 @@ export interface RecurringCharge {
   active: number
   last_invoice?: string
   notes?: string
+}
+
+export interface Change {
+  field: string
+  old: string
+  new: string
+}
+
+export interface AuditRow {
+  id: string
+  when: string
+  who: string
+  user: string
+  action: string
+  doctype: string | null
+  name: string | null
+  what: string | null
+  changes: Change[]
+}
+
+export interface HistoryRow {
+  id: string
+  when: string
+  who: string
+  action: string
+  changes: Change[]
+}
+
+export interface SecurityAlert {
+  name: string
+  kind: string
+  message: string
+  done_by?: string
+  reference_doctype?: string
+  reference_name?: string
+  seen: number
+  seen_by?: string
+  creation: string
 }

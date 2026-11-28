@@ -14,6 +14,8 @@ const STYLES: Record<string, string> = {
   Replied: GOOD, Opened: GOOD, Sending: WARN, "Partly sent": WARN, "Not sent": BAD, Open: INFO, Linked: INFO, Closed: MUTED,
   Out: INFO, Returned: GOOD, "Needs approval": WARN, "Deposit held": INFO, Late: BAD, "Due back": INFO,
   Active: GOOD, Stopped: MUTED,
+  Created: GOOD, Changed: INFO, Deleted: BAD, "Signed in": GOOD, "Signed out": MUTED, "Sign-in failed": BAD,
+  "Failed sign-ins": BAD, "Payment channel changed": WARN, "Access changed": WARN, "Large cancellation": BAD,
   Planned: INFO, "In Progress": INFO, Return: MUTED, "Credit Note Issued": MUTED, Cancelled: MUTED,
 }
 

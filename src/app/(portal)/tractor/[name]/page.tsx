@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/forms/action-button"
+import { RecordHistory } from "@/components/audit/record-history"
 import { DeleteButton } from "@/components/forms/delete-button"
 import { otherCompany } from "@/components/shared/other-company"
 import { FormDialog } from "@/components/forms/form-dialog"
@@ -63,6 +64,7 @@ export default async function TractorJobPage({ params }: { params: Promise<{ nam
           <p className="max-w-3xl text-sm whitespace-pre-line text-[#5E6182]">{job.notes}</p>
         </div>
       )}
+      <RecordHistory doctype="Tractor Hire Log" name={name} />
     </div>
   )
 }

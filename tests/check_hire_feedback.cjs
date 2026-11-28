@@ -348,6 +348,27 @@ async function clearHires() {
   await dialog.getByRole("button", { name: "Save" }).click()
   ok(await toast(director, "Trainer added"), "and a trainer on Trainers & WHT")
 
+  // Audit log, record history, alerts and sign-ins
+  ok((await menu(director)).includes("Audit log") && !(await menu(coord)).includes("Audit log"), "the Director has the Audit log, a coordinator doesn't")
+  await go(director, "/audit")
+  text = await main(director)
+  ok(text.includes("Audit log") && (text.includes("Created") || text.includes("Changed")), "the Audit log lists what was done")
+  await go(director, "/audit?action=Signed+in")
+  ok((await main(director)).includes("Signed in"), "and narrows to sign-ins")
+  await go(director, `/hires/${encodeURIComponent(second)}`)
+  await director.getByText("History", { exact: true }).click()
+  ok(await until(director, "Created") && (await main(director)).includes("Rate Approved By"), "a hire's History shows who created it and who approved its rate")
+  // Giving someone a role, then taking it back, raises security alerts
+  const trac = (await admin("GET", "/api/resource/User/trac@test.local")).data
+  await admin("PUT", "/api/resource/User/trac@test.local", { roles: [...trac.roles.map((row) => ({ role: row.role })), { role: "Accounts User" }] })
+  await admin("PUT", "/api/resource/User/trac@test.local", { roles: trac.roles.map((row) => ({ role: row.role })) })
+  await go(director, "/dashboard")
+  ok((await main(director)).includes("Security alerts") && (await main(director)).includes("given Accounts User"), "the Director's dashboard shows the access change as a security alert")
+  await director.getByRole("button", { name: "Mark as seen" }).first().click()
+  ok(await toast(director, "Marked as seen"), "and it can be marked as seen")
+  await go(coord, "/account")
+  ok((await main(coord)).includes("Your recent sign-ins") && (await main(coord)).includes("Signed in"), "anyone sees their own recent sign-ins on My account")
+
   // Reminder settings: the Director's, not the coordinator's
   ok(!(await menu(coord)).includes("Reminders"), "a coordinator has no Reminders page")
   ok((await menu(director)).includes("Reminders"), "the Director has")

@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/forms/action-button"
+import { RecordHistory } from "@/components/audit/record-history"
 import { FormDialog } from "@/components/forms/form-dialog"
 import { HireForm } from "@/components/hire/hire-form"
 import { ReturnForm } from "@/components/hire/return-form"
@@ -165,6 +166,7 @@ export default async function HirePage({ params }: { params: Promise<{ name: str
           </div>
         </div>
       )}
+      <RecordHistory doctype="Equipment Hire Record" name={name} />
     </div>
   )
 }

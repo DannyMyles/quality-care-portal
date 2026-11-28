@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { RecordHistory } from "@/components/audit/record-history"
 import { DeleteButton } from "@/components/forms/delete-button"
 import { ActionButton } from "@/components/forms/action-button"
 import { ClassFeedbackSection } from "@/components/feedback/class-feedback"
@@ -214,6 +215,7 @@ export default async function BatchPage({ params }: { params: Promise<{ name: st
           />
         </section>
       )}
+      <RecordHistory doctype="Training Batch" name={name} />
     </div>
   )
 }
