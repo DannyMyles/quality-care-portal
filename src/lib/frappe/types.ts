@@ -59,6 +59,9 @@ export interface Can {
   delete_hires: boolean
   deposits: boolean
   feedback: boolean
+  /** Website enrolment requests: see them, and confirm or decline them. */
+  enrolments: boolean
+  edit_enrolments: boolean
 }
 
 export type EmailKind = "invoice" | "receipt" | "customer" | "supplier" | "certificate"
@@ -202,6 +205,53 @@ export interface Batch {
   total_fees?: number
   /** Average overall feedback rating, out of 5, when students have answered. */
   rating?: number | null
+  /** Places on the class; blank means no limit. */
+  capacity?: number | null
+  /** 1 while the website takes enrolment requests for this class. */
+  enrolment_open?: number
+}
+
+export interface EnrolmentSummary {
+  name: string
+  status: "Pending" | "Confirmed" | "Declined"
+  enrolment_type: "Individual" | "Institution"
+  training_batch?: string
+  course?: string
+  course_name?: string
+  start_date?: string
+  contact_name: string
+  institution?: string
+  email?: string
+  phone?: string
+  participant_count: number
+  total_fee: number
+  sales_invoice?: string
+  creation?: string
+}
+
+export interface EnrolmentParticipant {
+  name: string
+  full_name: string
+  email?: string
+  phone?: string
+  id_number?: string
+  profession?: string
+  registration_number?: string
+  trainee?: string
+}
+
+export interface EnrolmentDetail extends EnrolmentSummary {
+  participants: EnrolmentParticipant[]
+  fee_per_person: number
+  message?: string
+  source?: string
+  customer?: string
+  decided_by?: string
+  decided_on?: string
+  decline_reason?: string
+  class: { name: string; status: string; start_date: string; end_date?: string; venue?: string; capacity?: number; trainee_count?: number; standard_fee?: number } | null
+  places_left: number | null
+  can_decide: boolean
 }
 
 export interface BatchRow {

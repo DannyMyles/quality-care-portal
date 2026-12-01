@@ -139,8 +139,9 @@ export async function signOutEverywhere(): Promise<ActionResult> {
   redirect("/login")
 }
 
-export async function searchRecords(query: string) {
-  return api<SearchHit[]>("search", { params: { query } }).catch(() => [])
+/** Results, or null when the search itself failed (so the box can say so instead of "Nothing found"). */
+export async function searchRecords(query: string): Promise<SearchHit[] | null> {
+  return api<SearchHit[]>("search", { params: { query } }).catch(() => null)
 }
 
 export type PayStatus = { status: "Sent" | "Paid" | "Failed" | "Unknown"; receipt?: string; balance?: number }
@@ -208,6 +209,8 @@ export async function lookup(kind: string, search: string) {
 export const saveTrainee = async (values: FormValues) => run<string>("save_trainee", { data: clean(values) })
 export const createTraineeCustomer = async (name: string) => run<string>("create_trainee_customer", { name })
 export const saveBatch = async (values: FormValues) => run<string>("save_batch", { data: clean(values) })
+export const confirmEnrolment = async (name: string) => run<{ invoice: string | null; added: number; already_on_class: number }>("confirm_enrolment", { name })
+export const declineEnrolment = async (name: string, values: FormValues) => run<string>("decline_enrolment", { name, reason: values.reason })
 export const addBatchTrainee = async (batch: string, values: FormValues) => run("add_batch_trainee", { batch, ...clean(values) })
 export const setTraineeCompleted = async (batch: string, row: string, completed: boolean) =>
   run("update_batch_trainee", { batch, row, completed: completed ? 1 : 0 })

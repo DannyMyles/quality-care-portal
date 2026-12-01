@@ -15,7 +15,7 @@ import { addClassTrainer, createTrainerBills, removeClassTrainer, updateClassTra
 import { addBatchTrainee, createBatchInvoices, removeBatchTrainee, requestBatchCertificates, saveBatch, setTraineeCompleted, type FormValues } from "@/lib/actions"
 import { api, getMe } from "@/lib/frappe/client"
 import { formatDate, formatKes } from "@/lib/format"
-import type { Batch, BatchRow, ClassFeedback, ClassTrainerRow } from "@/lib/frappe/types"
+import type { Batch, BatchRow, ClassFeedback, ClassTrainerRow, EnrolmentSummary } from "@/lib/frappe/types"
 import { Award, CheckCircle2, ReceiptText, Upload, UsersRound } from "@/components/icons"
 
 interface Detail {
@@ -23,6 +23,7 @@ interface Detail {
   invoices: { name: string; customer: string; grand_total: number; outstanding_amount: number; status: string }[]
   progress: { completed: number; invoiced: number; certified: number; to_invoice: number; to_certify: number }
   feedback: ClassFeedback | null
+  enrolments?: EnrolmentSummary[]
 }
 
 const STATUSES = ["Planned", "In Progress", "Completed", "Cancelled"]
@@ -33,7 +34,7 @@ export default async function BatchPage({ params }: { params: Promise<{ name: st
   const me = await getMe()
   const away = otherCompany(me, "training", "Classes")
   if (away) return away
-  const { batch, invoices, progress, feedback } = await api<Detail>("batch", { params: { name } })
+  const { batch, invoices, progress, feedback, enrolments = [] } = await api<Detail>("batch", { params: { name } })
   const rows = batch.trainees ?? []
   const instructors = batch.instructors ?? []
   const unbilled = instructors.filter((row) => !row.purchase_invoice && (row.fee ?? 0) > 0).length
@@ -75,6 +76,8 @@ export default async function BatchPage({ params }: { params: Promise<{ name: st
                   { name: "venue", label: "Venue", full: true, initial: batch.venue ?? "" },
                   { name: "standard_fee", label: "Fee per trainee (KES)", type: "number", initial: batch.standard_fee ?? "", hint: "For trainees added from now on. Each trainee's own fee is changed on their row." },
                   { name: "cpd_points", label: "CPD points", type: "number", initial: batch.cpd_points ?? "" },
+                  { name: "capacity", label: "Places", type: "number", initial: batch.capacity ?? "", hint: "Leave blank for no limit. The website stops taking requests when full." },
+                  { name: "enrolment_open", label: "Website enrolment", type: "select", initial: String(batch.enrolment_open ?? 1), options: [{ value: "1", label: "Open" }, { value: "0", label: "Closed" }] },
                 ]}
                 action={setStatus}
               />
@@ -197,6 +200,22 @@ export default async function BatchPage({ params }: { params: Promise<{ name: st
           empty="No trainers recorded for this class"
         />
       </section>
+      {enrolments.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-base">Website enrolments</h2>
+          <RecordTable
+            columns={[
+              { header: "Request", cell: (row) => <RecordLink href={`/enrolments/${encodeURIComponent(row.name)}`} sub={row.name}>{row.institution ?? row.contact_name}</RecordLink> },
+              { header: "Places", align: "right", cell: (row) => row.participant_count },
+              { header: "Fees", align: "right", cell: (row) => formatKes(row.total_fee) },
+              { header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+            ]}
+            rows={enrolments}
+            rowKey={(row) => row.name}
+            empty=""
+          />
+        </section>
+      )}
       {feedback && <ClassFeedbackSection batch={name} feedback={feedback} canEdit={edit} />}
       {invoices.length > 0 && (
         <section>

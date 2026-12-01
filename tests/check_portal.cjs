@@ -331,7 +331,10 @@ const navLabels = (p) => p.locator("aside nav a").allTextContents()
 
   // Desk
   {
-    await go(sole, "/dashboard?year=2024"); const ctx = sole.context(); const [desk] = await Promise.all([ctx.waitForEvent("page"), sole.locator("header").getByRole("link", { name: "Open Full System" }).click()])
+    await go(sole, "/dashboard?year=2024"); const ctx = sole.context()
+    ok(await sole.locator("header").getByRole("link", { name: "Open Full System" }).count() === 0, "Open Full System isn't in the top bar")
+    await sole.getByRole("button", { name: /Account menu/ }).click()
+    const [desk] = await Promise.all([ctx.waitForEvent("page"), sole.getByRole("menuitem", { name: "Open Full System" }).click()])
     await desk.waitForURL(/qctest.localhost:8010\/desk/, { timeout: 60000 }); ok(true, "Open Full System lands in Desk, already signed in")
     await desk.waitForFunction(() => window.frappe && frappe.session && frappe.session.user === "sole@test.local", null, { timeout: 60000 }).then(() => ok(true, "Desk session is the same person")).catch(() => ok(false, "Desk session is the same person")); await desk.close()
     await go(sole, "/reports/trial-balance?to=2024-12-31")
@@ -349,8 +352,13 @@ const navLabels = (p) => p.locator("aside nav a").allTextContents()
 
   // Signing out of the portal closes Full System too
   {
-    const o = await session(browser, "acct@test.local"); await o.waitForLoadState("networkidle"); const ctx = o.context()
-    const [desk] = await Promise.all([ctx.waitForEvent("page"), o.locator("aside").getByRole("link", { name: "Open Full System" }).click()]); await desk.waitForURL(/\/desk/, { timeout: 60000 }); await desk.waitForFunction(() => window.frappe && frappe.session && frappe.session.user === "acct@test.local", null, { timeout: 60000 }); ok(true, "Full System opens from the portal")
+    // Only System Managers and the "Full System User" role (Directors and Accounts Managers by default) may open Desk.
+    const a = await session(browser, "acct@test.local"); await a.waitForLoadState("networkidle")
+    ok(await a.getByText("Open Full System").count() === 0, "an Accounts User has no Open Full System anywhere")
+    await a.getByRole("button", { name: /Account menu/ }).click(); ok(await a.getByRole("menuitem", { name: "Open Full System" }).count() === 0, "nor in their account menu"); await a.keyboard.press("Escape")
+    await go(a, "/desk"); ok(new URL(a.url()).pathname === "/no-access", "and /desk sends them to the no-access page"); await a.context().close()
+    const o = await session(browser, "dir@test.local"); await o.waitForLoadState("networkidle"); const ctx = o.context()
+    const [desk] = await Promise.all([ctx.waitForEvent("page"), o.locator("aside").getByRole("link", { name: "Open Full System" }).click()]); await desk.waitForURL(/\/desk/, { timeout: 60000 }); await desk.waitForFunction(() => window.frappe && frappe.session && frappe.session.user === "dir@test.local", null, { timeout: 60000 }); ok(true, "Full System opens from the portal for a Director")
     await o.getByRole("banner").getByRole("button").last().click(); await o.getByRole("menuitem", { name: "Sign out" }).click(); await o.waitForURL(/\/login/); await desk.goto(FRAPPE + "/desk"); await desk.waitForLoadState("load"); await desk.waitForURL(/\/login/, { timeout: 30000 }).then(() => ok(true, "signing out of the portal locks Full System")).catch(() => ok(false, "signing out of the portal locks Full System: " + desk.url())); await ctx.close()
   }
 

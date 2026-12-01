@@ -15,6 +15,7 @@ export default async function PortalLayout({ children }: { children: React.React
       companies={me.companies ?? [me.company]}
       badges={me.mail?.inbox ? { "/inbox": me.mail.unread } : undefined}
       userName={me.full_name}
+      userEmail={me.email}
       primaryRole={me.roles[0]?.replace("Quality Care ", "")}
       notifications={[
         ...(me.mail?.inbox && me.mail.unread
