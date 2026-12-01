@@ -21,6 +21,7 @@ export default async function EnrolmentPage({ params }: { params: Promise<{ name
   const who = e.institution ?? e.contact_name
   const tooMany = e.places_left !== null && e.participant_count > e.places_left
   const classGone = e.class && ["Completed", "Cancelled"].includes(e.class.status)
+  const namesToFollow = Math.max(e.participant_count - e.participants.length, 0)
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,6 +63,18 @@ export default async function EnrolmentPage({ params }: { params: Promise<{ name
             : `The class has ${e.places_left} place${e.places_left === 1 ? "" : "s"} left, but this request needs ${e.participant_count}. Raise the class's places or decline.`}
         </div>
       )}
+      {e.status === "Pending" && namesToFollow > 0 && (
+        <div className="rounded-2xl border border-[#E3E5F1] bg-[#F3F4FB] p-4 text-sm text-[#12133D]">
+          {e.participants.length ? `${e.participants.length} of ${e.participant_count} names given. ` : "No names given yet. "}
+          Confirming adds {namesToFollow} &ldquo;Name to follow&rdquo; trainee{namesToFollow === 1 ? "" : "s"} to the class, billed on the same invoice. Rename them when the names arrive.
+        </div>
+      )}
+      {e.status === "Confirmed" && (e.places_to_name ?? 0) > 0 && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          {e.places_to_name} place{e.places_to_name === 1 ? " is" : "s are"} on the class as &ldquo;Name to follow&rdquo;. When {e.institution ?? e.contact_name} sends the names, open those trainees from the{" "}
+          {e.training_batch && <Link href={`/batches/${encodeURIComponent(e.training_batch)}`} className="font-semibold underline">class</Link>} and enter each person&apos;s name. Certificates can&apos;t be requested until they&apos;re named.
+        </div>
+      )}
       {e.status === "Confirmed" && e.sales_invoice && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           Confirmed. Draft invoice{" "}
@@ -79,6 +92,8 @@ export default async function EnrolmentPage({ params }: { params: Promise<{ name
           { label: "Class", value: e.training_batch ? <RecordLink href={`/batches/${encodeURIComponent(e.training_batch)}`} sub={e.training_batch}>{e.course_name ?? e.course}</RecordLink> : null },
           { label: "Dates", value: e.class ? `${formatDate(e.class.start_date)}${e.class.end_date && e.class.end_date !== e.class.start_date ? ` to ${formatDate(e.class.end_date)}` : ""}` : null },
           { label: "Places left", value: e.places_left === null ? "No limit" : e.places_left },
+          { label: "Places", value: e.participant_count },
+          { label: "Names given", value: `${e.participants.length} of ${e.participant_count}` },
           { label: "Fee per person", value: formatKes(e.fee_per_person) },
           { label: "Total", value: formatKes(e.total_fee) },
           ...(e.customer ? [{ label: "Billed to", value: <RecordLink href={`/customers/${encodeURIComponent(e.customer)}`}>{e.customer}</RecordLink> }] : []),
@@ -107,7 +122,7 @@ export default async function EnrolmentPage({ params }: { params: Promise<{ name
           ]}
           rows={e.participants}
           rowKey={(row) => row.name}
-          empty="No participants"
+          empty="No names yet: they can follow later"
         />
       </section>
       <RecordHistory doctype="Class Enrolment" name={name} />
