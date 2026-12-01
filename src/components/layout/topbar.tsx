@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, ChevronDownIcon, ExternalLink, LogOut, UserCircle } from "@/components/icons"
+import { Bell, ExternalLink, LogOut, UserCircle } from "@/components/icons"
 import { CompanySwitcher } from "@/components/layout/company-switcher"
 import { GlobalSearch } from "@/components/layout/global-search"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -39,6 +39,7 @@ const iconButton =
 
 export function Topbar({
   userName,
+  userEmail,
   primaryRole,
   desk,
   notifications,
@@ -46,6 +47,7 @@ export function Topbar({
   companies,
 }: {
   userName: string
+  userEmail?: string
   primaryRole?: string
   desk: boolean
   notifications: TopbarNotification[]
@@ -66,17 +68,6 @@ export function Topbar({
 
       <div className="flex items-center gap-3">
         <GlobalSearch />
-        {desk && (
-          <a
-            href="/desk"
-            target="_blank"
-            rel="noopener"
-            className="hidden items-center gap-2 rounded-full border border-[#E3E5F1] bg-white px-4 py-2 text-[13px] font-medium whitespace-nowrap text-[#2E3094] transition-colors hover:bg-[#F3F4FB] xl:flex"
-          >
-            <ExternalLink className="size-4" />
-            Open Full System
-          </a>
-        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger className={iconButton} aria-label={`Notifications, ${notifications.length} waiting`}>
@@ -103,19 +94,26 @@ export function Topbar({
         </DropdownMenu>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center gap-3 rounded-full py-1 pr-3 pl-1 transition-colors outline-none hover:bg-[#F3F4FB] focus-visible:ring-2 focus-visible:ring-[#00A3E0]/40">
+          <DropdownMenuTrigger
+            aria-label={`Account menu for ${userName}`}
+            className="rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#00A3E0]/40 focus-visible:ring-offset-2"
+          >
             <Avatar className="size-10">
               <AvatarFallback className="bg-gradient-to-br from-[#2E3094] to-[#00A3E0] text-sm font-semibold text-white">{initials(userName)}</AvatarFallback>
             </Avatar>
-            <div className="hidden text-left sm:block">
-              <p className="text-sm leading-tight font-semibold text-[#12133D]">{userName}</p>
-              {primaryRole && <p className="text-xs text-[#7B7E9C]">{primaryRole}</p>}
-            </div>
-            <ChevronDownIcon className="hidden size-4 text-[#7B7E9C] sm:block" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-52">
+          <DropdownMenuContent align="end" className="w-72">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>{userName}</DropdownMenuLabel>
+              <DropdownMenuLabel className="flex items-center gap-3 py-2.5 font-normal">
+                <Avatar className="size-11 shrink-0">
+                  <AvatarFallback className="bg-gradient-to-br from-[#2E3094] to-[#00A3E0] text-sm font-semibold text-white">{initials(userName)}</AvatarFallback>
+                </Avatar>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-[#12133D]">{userName}</span>
+                  {primaryRole && <span className="block truncate text-xs text-[#5F657D]">{primaryRole}</span>}
+                  {userEmail && <span className="block truncate text-xs text-[#5F657D]">{userEmail}</span>}
+                </span>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => router.push("/account")}>
                 <UserCircle className="size-4" />

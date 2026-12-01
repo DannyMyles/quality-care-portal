@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/shared/page-header"
+import { RecordHistory } from "@/components/audit/record-history"
 import { PrintLink } from "@/components/shared/print-link"
 import { DetailList } from "@/components/shared/detail-list"
 import { RecordLink, RecordTable } from "@/components/shared/record-table"
@@ -113,6 +114,7 @@ export default async function BillPage({ params }: { params: Promise<{ name: str
           />
         </div>
       )}
+      <RecordHistory doctype="Purchase Invoice" name={name} />
     </div>
   )
 }

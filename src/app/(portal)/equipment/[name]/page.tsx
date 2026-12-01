@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/forms/form-dialog"
+import { RecordHistory } from "@/components/audit/record-history"
 import { DetailList } from "@/components/shared/detail-list"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordLink, RecordTable } from "@/components/shared/record-table"
@@ -98,6 +99,7 @@ export default async function EquipmentItemPage({ params }: { params: Promise<{ 
           />
         </section>
       )}
+      <RecordHistory doctype="Asset" name={name} />
     </div>
   )
 }

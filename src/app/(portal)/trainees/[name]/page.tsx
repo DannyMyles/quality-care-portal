@@ -1,4 +1,5 @@
 import { traineeFields } from "@/components/forms/fields"
+import { RecordHistory } from "@/components/audit/record-history"
 import { DeleteButton } from "@/components/forms/delete-button"
 import { otherCompany } from "@/components/shared/other-company"
 import { ActionButton } from "@/components/forms/action-button"
@@ -101,6 +102,7 @@ export default async function TraineePage({ params }: { params: Promise<{ name: 
           empty="No certificates yet"
         />
       </section>
+      <RecordHistory doctype="Trainee" name={name} />
     </div>
   )
 }

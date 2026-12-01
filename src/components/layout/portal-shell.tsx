@@ -11,6 +11,7 @@ export function PortalShell({
   can,
   desk,
   userName,
+  userEmail,
   primaryRole,
   notifications,
   company,
@@ -22,6 +23,7 @@ export function PortalShell({
   can: Can
   desk: boolean
   userName: string
+  userEmail?: string
   primaryRole?: string
   notifications: TopbarNotification[]
   company: string
@@ -56,7 +58,7 @@ export function PortalShell({
     <div className="flex min-h-screen bg-[#F6F7FB]">
       <SidebarNav can={can} desk={desk} company={company} badges={badges} collapsed={collapsed} onToggle={toggle} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar userName={userName} primaryRole={primaryRole} desk={desk} notifications={notifications} company={company} companies={companies} />
+        <Topbar userName={userName} userEmail={userEmail} primaryRole={primaryRole} desk={desk} notifications={notifications} company={company} companies={companies} />
         <main className="min-w-0 flex-1 p-4 lg:px-7 lg:py-6">{children}</main>
       </div>
     </div>

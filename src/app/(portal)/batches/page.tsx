@@ -22,6 +22,8 @@ const fields: FormField[] = [
   { name: "cpd_points", label: "CPD points", type: "number", hint: "Leave blank to use the course's points." },
   { name: "venue", label: "Venue" },
   { name: "trainer", label: "Lead trainer" },
+  { name: "capacity", label: "Places", type: "number", hint: "Leave blank for no limit." },
+  { name: "enrolment_open", label: "Website enrolment", type: "select", initial: "1", options: [{ value: "1", label: "Open" }, { value: "0", label: "Closed" }] },
 ]
 
 const columns: Column<Batch>[] = [

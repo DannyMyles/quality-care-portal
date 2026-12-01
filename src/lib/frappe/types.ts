@@ -50,6 +50,8 @@ export interface Can {
   hires: boolean
   reminders: boolean
   recurring: boolean
+  audit: boolean
+  alerts: boolean
   add_items: boolean
   edit_invoices: boolean
   edit_recurring: boolean
@@ -57,6 +59,9 @@ export interface Can {
   delete_hires: boolean
   deposits: boolean
   feedback: boolean
+  /** Website enrolment requests: see them, and confirm or decline them. */
+  enrolments: boolean
+  edit_enrolments: boolean
 }
 
 export type EmailKind = "invoice" | "receipt" | "customer" | "supplier" | "certificate"
@@ -200,6 +205,53 @@ export interface Batch {
   total_fees?: number
   /** Average overall feedback rating, out of 5, when students have answered. */
   rating?: number | null
+  /** Places on the class; blank means no limit. */
+  capacity?: number | null
+  /** 1 while the website takes enrolment requests for this class. */
+  enrolment_open?: number
+}
+
+export interface EnrolmentSummary {
+  name: string
+  status: "Pending" | "Confirmed" | "Declined"
+  enrolment_type: "Individual" | "Institution"
+  training_batch?: string
+  course?: string
+  course_name?: string
+  start_date?: string
+  contact_name: string
+  institution?: string
+  email?: string
+  phone?: string
+  participant_count: number
+  total_fee: number
+  sales_invoice?: string
+  creation?: string
+}
+
+export interface EnrolmentParticipant {
+  name: string
+  full_name: string
+  email?: string
+  phone?: string
+  id_number?: string
+  profession?: string
+  registration_number?: string
+  trainee?: string
+}
+
+export interface EnrolmentDetail extends EnrolmentSummary {
+  participants: EnrolmentParticipant[]
+  fee_per_person: number
+  message?: string
+  source?: string
+  customer?: string
+  decided_by?: string
+  decided_on?: string
+  decline_reason?: string
+  class: { name: string; status: string; start_date: string; end_date?: string; venue?: string; capacity?: number; trainee_count?: number; standard_fee?: number } | null
+  places_left: number | null
+  can_decide: boolean
 }
 
 export interface BatchRow {
@@ -439,6 +491,8 @@ export interface ReminderSettings {
   certificate_days_before: number
   feedback_requests: number
   email_receipts: number
+  security_emails: number
+  large_amount: number
   copy_to?: string | null
 }
 
@@ -466,4 +520,42 @@ export interface RecurringCharge {
   active: number
   last_invoice?: string
   notes?: string
+}
+
+export interface Change {
+  field: string
+  old: string
+  new: string
+}
+
+export interface AuditRow {
+  id: string
+  when: string
+  who: string
+  user: string
+  action: string
+  doctype: string | null
+  name: string | null
+  what: string | null
+  changes: Change[]
+}
+
+export interface HistoryRow {
+  id: string
+  when: string
+  who: string
+  action: string
+  changes: Change[]
+}
+
+export interface SecurityAlert {
+  name: string
+  kind: string
+  message: string
+  done_by?: string
+  reference_doctype?: string
+  reference_name?: string
+  seen: number
+  seen_by?: string
+  creation: string
 }

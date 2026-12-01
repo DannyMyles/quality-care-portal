@@ -1,4 +1,5 @@
 import { ChangePasswordForm } from "@/components/account/change-password"
+import { MySignIns } from "@/components/audit/my-sign-ins"
 import { ChartCard } from "@/components/charts/chart-card"
 import { ActionButton } from "@/components/forms/action-button"
 import { PageHeader } from "@/components/shared/page-header"
@@ -26,6 +27,10 @@ export default async function AccountPage() {
       </div>
       <ChartCard title="Change password">
         <ChangePasswordForm />
+      </ChartCard>
+      <ChartCard title="Your recent sign-ins">
+        <p className="mb-3 text-sm text-[#5E6182]">If one of these wasn&apos;t you, change your password and use Sign out everywhere, then tell a Director.</p>
+        <MySignIns />
       </ChartCard>
     </div>
   )
