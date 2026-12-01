@@ -242,6 +242,10 @@ export interface EnrolmentParticipant {
 
 export interface EnrolmentDetail extends EnrolmentSummary {
   participants: EnrolmentParticipant[]
+  /** Institutions: places asked for (names may be fewer, or none). */
+  places?: number
+  /** After confirming: places added to the class as "Name to follow" trainees. */
+  places_to_name?: number
   fee_per_person: number
   message?: string
   source?: string
