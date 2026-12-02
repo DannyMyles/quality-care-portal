@@ -47,6 +47,7 @@ export const PORTAL_NAV_GROUPS: { label: string; items: PortalNavItem[] }[] = [
     items: [
       { label: "Tractor Hire", href: "/tractor", icon: Tractor, can: "tractor" },
       { label: "Equipment Hire", href: "/hires", icon: PackageMoving, can: "hires" },
+      { label: "Rentals", href: "/rentals", icon: Building2, can: "rentals" },
     ],
   },
   {

@@ -37,7 +37,7 @@ function Days({ id, label, value, disabled, onChange }: { id: string; label: str
 /** Which reminder emails go out, and when. Saved together. */
 export function ReminderForm({ settings, canEdit }: { settings: ReminderSettings; canEdit: boolean }) {
   const router = useRouter()
-  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, typeof value === "number" && ["invoices", "hires_due", "hires_late", "certificates", "feedback_requests", "email_receipts", "security_emails"].includes(key) ? !!value : String(value ?? "")])) as Values)
+  const [values, setValues] = useState<Values>(() => Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, typeof value === "number" && ["invoices", "hires_due", "hires_late", "certificates", "feedback_requests", "email_receipts", "security_emails", "rent_sms"].includes(key) ? !!value : String(value ?? "")])) as Values)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = (key: keyof ReminderSettings) => (value: string | boolean) => setValues((current) => ({ ...current, [key]: value }))
@@ -49,7 +49,7 @@ export function ReminderForm({ settings, canEdit }: { settings: ReminderSettings
     event.preventDefault()
     setError(null)
     start(async () => {
-      const data = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, typeof value === "boolean" ? (value ? 1 : 0) : key === "copy_to" ? value : Number(value) || 0]))
+      const data = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, typeof value === "boolean" ? (value ? 1 : 0) : key === "copy_to" || key === "rent_message" ? value : Number(value) || 0]))
       const result = await saveReminderSettings(data)
       if (!result.ok) return setError(result.error)
       toast.success("Reminder settings saved")
@@ -82,6 +82,18 @@ export function ReminderForm({ settings, canEdit }: { settings: ReminderSettings
       </section>
       <section className={panel}>
         <Toggle id="email_receipts" label="Receipts" hint="Emails the customer their receipt, as a PDF, when a payment comes in: recorded here, paid through Pay Now, or matched from M-Pesa." checked={on("email_receipts")} disabled={locked} onChange={set("email_receipts")} />
+      </section>
+      <section className={panel}>
+        <Toggle id="rent_sms" label="Rent reminders by SMS" hint="To every tenant of an occupied unit, unless switched off for them. Sent at 9 in the morning." checked={on("rent_sms")} disabled={locked} onChange={set("rent_sms")} />
+        {on("rent_sms") && (
+          <>
+            <Days id="rent_day" label="On day of the month" value={text("rent_day")} disabled={locked} onChange={set("rent_day")} />
+            <div className="flex flex-col gap-1 pl-7">
+              <Label htmlFor="rent_message" className="text-sm font-normal text-[#5E6182]">Message ({"{tenant}"} and {"{unit}"} are filled in)</Label>
+              <textarea id="rent_message" className="min-h-20 rounded-lg border border-input px-3 py-2 text-sm" value={text("rent_message")} disabled={locked} onChange={(event) => set("rent_message")(event.target.value)} />
+            </div>
+          </>
+        )}
       </section>
       <section className={panel}>
         <Toggle id="security_emails" label="Email security alerts to Directors" hint="Repeated failed sign-ins, M-Pesa channel changes, someone's access changed, and large cancellations. They always show on the dashboard too." checked={on("security_emails")} disabled={locked} onChange={set("security_emails")} />

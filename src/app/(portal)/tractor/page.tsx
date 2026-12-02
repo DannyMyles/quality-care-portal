@@ -12,9 +12,10 @@ import { StatusTabs } from "@/components/shared/status-tabs"
 import { createTractorInvoice, saveTractorLog } from "@/lib/actions"
 import { api, getMe } from "@/lib/frappe/client"
 import { formatDate, formatKes, pageOf } from "@/lib/format"
-import type { Overview, Page, Period, TractorLog } from "@/lib/frappe/types"
+import type { Overview, Page, Period, TractorFormLink, TractorJobReport, TractorLog } from "@/lib/frappe/types"
 import { describeRange, readPeriod } from "@/lib/period"
 import { tractorFields } from "./fields"
+import { TractorJobFormSection } from "@/components/tractor/job-form-section"
 
 const choices = (values: string[]) => values.map((value) => ({ value, label: value }))
 
@@ -38,6 +39,10 @@ export default async function TractorPage({ searchParams }: { searchParams: Prom
     latest = overview.from_date.slice(0, 4)
     profit = await api<Period[]>("tractor_profit", { params: { from_date: overview.from_date, to_date: overview.to_date } })
   }
+  // The job form for operators, for whoever can record tractor jobs
+  const [formLink, reports] = me.can.edit_tractor
+    ? await Promise.all([api<TractorFormLink>("tractor_form_link"), api<Page<TractorJobReport>>("tractor_job_reports", { params: { status: "Pending", limit: 50 } })])
+    : [null, null]
   const columns: Column<TractorLog>[] = [
     { header: "Job", cell: (row) => <RecordLink href={`/tractor/${encodeURIComponent(row.name)}`} sub={row.name}>{row.customer}</RecordLink> },
     { header: "Date", cell: (row) => formatDate(row.hire_date) },
@@ -62,6 +67,7 @@ export default async function TractorPage({ searchParams }: { searchParams: Prom
   return (
     <div className="flex flex-col gap-2">
       <PageHeader title="Tractor Hire" description="Record each job, then turn it into an invoice." actions={add} />
+      {formLink && reports && <TractorJobFormSection link={formLink} reports={reports} />}
       {me.can.finance && (
         <div className="mb-5 flex flex-col gap-3">
           <FilterBar>
