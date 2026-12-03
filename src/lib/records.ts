@@ -10,6 +10,7 @@ const PATHS: Record<string, string> = {
   "Equipment Hire Record": "/hires/",
   "Recurring Charge": "/recurring/",
   "Asset": "/equipment/",
+  "Rental Unit": "/rentals/",
 }
 
 export function recordPath(doctype?: string | null, name?: string | null) {

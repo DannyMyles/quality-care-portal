@@ -51,6 +51,9 @@ export interface Can {
   reminders: boolean
   recurring: boolean
   audit: boolean
+  rentals: boolean
+  edit_rentals: boolean
+  sms_log: boolean
   alerts: boolean
   add_items: boolean
   edit_invoices: boolean
@@ -482,6 +485,43 @@ export interface FeedbackInfo {
   contact: { phones: string; email: string }
 }
 
+export interface TractorFormInfo {
+  found: boolean
+  open?: boolean
+  bases?: string[]
+  payments?: string[]
+  today?: string
+  contact: { phones: string; email: string }
+}
+
+export interface TractorFormLink {
+  url: string
+  qr: string
+  open: boolean
+  pending: number
+}
+
+export interface TractorJobReport {
+  name: string
+  status: "Pending" | "Approved" | "Rejected"
+  submitted_on: string
+  operator_name: string
+  operator_phone?: string | null
+  hire_date: string
+  customer_name: string
+  customer_phone?: string | null
+  location?: string | null
+  charge_basis: string
+  quantity: number
+  amount_charged: number
+  payment: string
+  mpesa_code?: string | null
+  notes?: string | null
+  tractor_hire_log?: string | null
+  reject_reason?: string | null
+  reviewed_by?: string | null
+}
+
 export interface ReminderSettings {
   invoices: number
   invoice_after_days: number
@@ -497,6 +537,9 @@ export interface ReminderSettings {
   email_receipts: number
   security_emails: number
   large_amount: number
+  rent_sms: number
+  rent_day: number
+  rent_message?: string | null
   copy_to?: string | null
 }
 
@@ -562,4 +605,59 @@ export interface SecurityAlert {
   seen: number
   seen_by?: string
   creation: string
+}
+
+export interface RentalTenant {
+  name: string
+  tenant_name: string
+  phone?: string
+  sms_number?: string
+  phone_check_needed?: number
+  phone_check_reason?: string
+  sms_reminders?: number
+  email?: string
+}
+
+export interface RentalUnit {
+  name: string
+  property: string
+  unit_label: string
+  title: string
+  status: "Occupied" | "Vacant"
+  current_tenant?: string
+  monthly_rent?: number
+  rent_status: string
+  tenant?: RentalTenant | null
+  notes?: string
+}
+
+export interface RentalProperty {
+  name: string
+  location?: string
+  unit_count: number
+  units: RentalUnit[]
+}
+
+export interface Tenancy {
+  name: string
+  tenant: string
+  tenant_name: string
+  status: "Active" | "Ended"
+  start_date?: string
+  end_date?: string
+  monthly_rent?: number
+  notes?: string
+}
+
+export interface SmsRow {
+  name: string
+  creation: string
+  kind?: string
+  recipient?: string
+  tenant?: string
+  unit?: string
+  status: string
+  response?: string
+  message?: string
+  period?: string
 }

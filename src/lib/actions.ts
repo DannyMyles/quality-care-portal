@@ -312,6 +312,21 @@ export async function submitFeedback(code: string, answers: Record<string, strin
     return { ok: false, error: "We couldn't send your feedback. Please try again shortly." }
   }
 }
+// The tractor job form
+export async function submitTractorJob(code: string, job: Record<string, string>): Promise<ActionResult<{ reference: string }>> {
+  try {
+    const { response, json } = await guestCall("submit_tractor_job", { code, ...job })
+    if (response.status === 429) return { ok: false, error: "Too many jobs sent from this connection. Please try again later or call the office." }
+    if (!response.ok) return { ok: false, error: errorMessage(json, response.status) }
+    return { ok: true, data: (json.message as { reference: string }) }
+  } catch {
+    return { ok: false, error: "We couldn't send the job. Check your connection and try again." }
+  }
+}
+export const setTractorFormOpen = async (open: boolean) => run("set_tractor_form_open", { open: open ? 1 : 0 })
+export const newTractorFormLink = async () => run("new_tractor_form_link", {})
+export const approveTractorJob = async (name: string, values: FormValues) => run<string>("approve_tractor_job", { name, ...clean(values) })
+export const rejectTractorJob = async (name: string, values: FormValues) => run<string>("reject_tractor_job", { name, reason: values.reason ?? "" })
 export const deleteHire = async (name: string) => run<string>("delete_hire", { name })
 export const saveFeedback = async (values: FormValues) => run<string>("save_feedback", { data: values })
 export const deleteFeedback = async (name: string) => run<string>("delete_feedback", { name })
@@ -342,3 +357,12 @@ export const createTrainer = async (values: FormValues) =>
   run<string>("create_supplier", { supplier_name: values.supplier_name, supplier_group: "Trainers", supplier_type: "Individual", tax_id: values.tax_id || undefined, tax_withholding_category: "WHT 5% Professional Fees" })
 export const submitJournal = async (name: string) => run<string>("submit_journal", { name })
 export const markAlertSeen = async (name: string) => run<string>("mark_alert_seen", { name })
+
+// Rentals
+export const saveRentalTenant = async (values: FormValues) => run<string>("save_rental_tenant", { data: values })
+export const assignRentalTenant = async (unit: string, values: FormValues) => run<string>("assign_rental_tenant", { unit, ...clean(values) })
+export const endRentalTenancy = async (unit: string, values: FormValues) => run<string>("end_rental_tenancy", { unit, ...clean(values) })
+export const setUnitRent = async (unit: string, values: FormValues) => run<string>("set_unit_rent", { unit, monthly_rent: values.monthly_rent || 0 })
+export const saveRentalUnit = async (values: FormValues) => run<string>("save_rental_unit", { data: clean(values) })
+export const saveRentalProperty = async (values: FormValues) => run<string>("save_rental_property", { data: clean(values) })
+export const sendRentRemindersNow = async () => run<{ sent: number; not_sent: { unit: string; why: string }[] }>("send_rent_reminders_now", {})
