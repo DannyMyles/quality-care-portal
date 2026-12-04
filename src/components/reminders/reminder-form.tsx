@@ -89,7 +89,7 @@ export function ReminderForm({ settings, canEdit }: { settings: ReminderSettings
           <>
             <Days id="rent_day" label="On day of the month" value={text("rent_day")} disabled={locked} onChange={set("rent_day")} />
             <div className="flex flex-col gap-1 pl-7">
-              <Label htmlFor="rent_message" className="text-sm font-normal text-[#5E6182]">Message ({"{tenant}"} and {"{unit}"} are filled in)</Label>
+              <Label htmlFor="rent_message" className="text-sm font-normal text-[#5E6182]">Message ({"{tenant}"}, {"{unit}"} and {"{company}"} are filled in)</Label>
               <textarea id="rent_message" className="min-h-20 rounded-lg border border-input px-3 py-2 text-sm" value={text("rent_message")} disabled={locked} onChange={(event) => set("rent_message")(event.target.value)} />
             </div>
           </>
