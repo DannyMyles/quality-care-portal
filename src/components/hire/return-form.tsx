@@ -27,9 +27,20 @@ export function ReturnForm({ hire }: { hire: Hire }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const late = date > hire.due_back
+  const openChange = (next: boolean) => {
+    if (next) {
+      setDate(hire.return_date ?? new Date().toISOString().slice(0, 10))
+      setConditions(Object.fromEntries(hire.items.map((row) => [row.asset, row.condition_in ?? ""])))
+      setNotes(hire.return_notes ?? "")
+      setCharges(Object.fromEntries(hire.items.map((row) => [row.asset, row.charge ? String(row.charge) : ""])))
+      setError(null)
+    }
+    setOpen(next)
+  }
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (pending) return // Enter pressed again while it's still saving
     const missing = hire.items.find((row) => !conditions[row.asset])
     if (missing) return setError(`Choose the condition of ${missing.asset_name}.`)
     setError(null)
@@ -44,7 +55,7 @@ export function ReturnForm({ hire }: { hire: Hire }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={openChange}>
       <DialogTrigger render={<Button variant={hire.return_date ? "outline" : "default"} />}>{hire.return_date ? "Edit return" : "Record return"}</DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
         <form onSubmit={submit} className="flex flex-col gap-4">

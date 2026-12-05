@@ -631,6 +631,43 @@ export interface RentalUnit {
   notes?: string
 }
 
+export interface RentInvoice {
+  name: string
+  customer: string
+  posting_date: string
+  due_date?: string | null
+  grand_total: number
+  outstanding_amount: number
+  status: string
+  docstatus: number
+}
+
+export interface RentBilling {
+  running: boolean
+  charge: { name: string; customer: string; customer_name: string; amount: number; day_of_month: number; start_date: string; next_date?: string | null; item: string } | null
+  invoices: RentInvoice[]
+  owed: number
+  drafts: number
+}
+
+export interface RentBillingOptions {
+  customers: { value: string; label: string; suggested: boolean; last_received: { amount: number; date: string } | null }[]
+  rent_item?: string | null
+  rent_items: string[]
+  amount?: number | null
+  first_month: string
+}
+
+export interface RentSummary {
+  billing: number
+  billed_this_month: number
+  collected_this_month: number
+  owed: number
+  drafts: number
+  owed_by_unit: Record<string, number>
+  month: string
+}
+
 export interface RentalProperty {
   name: string
   location?: string

@@ -67,6 +67,7 @@ export function EmailButton({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (pending) return // Enter pressed again while it's still saving
     if (!values.to.trim()) {
       setError("Enter the email address to send it to.")
       return

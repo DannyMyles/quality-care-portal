@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { FormDialog } from "@/components/forms/form-dialog"
-import { AlertTriangle, Building2 } from "@/components/icons"
+import { AlertTriangle, Building2, ReceiptText, Wallet } from "@/components/icons"
 import { KpiCard } from "@/components/shared/kpi-card"
 import { PageHeader } from "@/components/shared/page-header"
 import { RecordTable } from "@/components/shared/record-table"
@@ -9,13 +9,14 @@ import { StatusBadge } from "@/components/shared/status-badge"
 import { saveRentalProperty, saveRentalUnit } from "@/lib/actions"
 import { api, getMe } from "@/lib/frappe/client"
 import { formatKes } from "@/lib/format"
-import type { RentalProperty, RentalUnit } from "@/lib/frappe/types"
+import type { RentalProperty, RentalUnit, RentSummary } from "@/lib/frappe/types"
 
 interface Overview {
   properties: RentalProperty[]
   counts: { units: number; occupied: number; vacant: number; rent_pending: number; numbers_to_check: number }
   sms_problem: string | null
   reminders: { on: boolean; day: number }
+  rent: RentSummary | null
 }
 
 const ordinal = (day: number) => `${day}${[11, 12, 13].includes(day % 100) ? "th" : ["th", "st", "nd", "rd"][day % 10] ?? "th"}`
@@ -28,6 +29,7 @@ export default async function RentalsPage() {
   const columns = [
     { header: "Unit", cell: (row: RentalUnit) => <Link prefetch={false} href={`/rentals/${encodeURIComponent(row.name)}`} className="font-medium text-[#2E3094] hover:underline">{row.unit_label === row.property ? row.title : row.unit_label}</Link> },
     { header: "Status", cell: (row: RentalUnit) => <StatusBadge status={row.status} /> },
+    ...(data.rent ? [{ header: "Owed", align: "right" as const, cell: (row: RentalUnit) => (data.rent!.owed_by_unit[row.name] ? formatKes(data.rent!.owed_by_unit[row.name]) : "—") }] : []),
     { header: "Tenant", cell: (row: RentalUnit) => row.tenant?.tenant_name ?? "—" },
     {
       header: "Phone",
@@ -82,6 +84,14 @@ export default async function RentalsPage() {
         <KpiCard label="Rent to set" value={data.counts.rent_pending} icon={Building2} iconTint="cyan" helperText="Pending configuration" />
         <KpiCard label="Phone numbers to check" value={data.counts.numbers_to_check} icon={AlertTriangle} iconTint={data.counts.numbers_to_check ? "red" : "emerald"} helperText="No SMS until corrected" />
       </div>
+      {data.rent && (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard label={`Rent billed, ${data.rent.month}`} value={formatKes(data.rent.billed_this_month)} icon={ReceiptText} helperText={`${data.rent.billing} unit${data.rent.billing === 1 ? "" : "s"} billed monthly`} />
+          <KpiCard label={`Collected, ${data.rent.month}`} value={formatKes(data.rent.collected_this_month)} icon={Wallet} iconTint="emerald" />
+          <KpiCard label="Rent owed" value={formatKes(data.rent.owed)} icon={Wallet} iconTint={data.rent.owed ? "red" : "emerald"} helperText="On submitted rent invoices" />
+          <KpiCard label="Drafts to check" value={data.rent.drafts} icon={ReceiptText} iconTint={data.rent.drafts ? "amber" : "emerald"} helperText="Submit them to bill the tenant" />
+        </div>
+      )}
       {data.properties.map((property) => (
         <section key={property.name}>
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
