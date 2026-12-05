@@ -136,10 +136,19 @@ export function FormDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }))
+  // Each time it opens it starts afresh, from the record as it is now: nothing left over from last time.
+  const openChange = (next: boolean) => {
+    if (next) {
+      setValues(initial())
+      setError(null)
+    }
+    setOpen(next)
+  }
   const isHidden = (field: FormField) => !!field.hideWhen && field.hideWhen.values.includes(values[field.hideWhen.field])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (pending) return // Enter pressed again while it's still saving
     const missing = fields.find((field) => field.required && !isHidden(field) && !values[field.name])
     if (missing) {
       setError(`${missing.label} is needed${missing.type === "lookup" ? ". Choose one from the list" : ""}.`)
@@ -162,7 +171,7 @@ export function FormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={openChange}>
       {trigger === "edit" ? (
         <DialogTrigger render={<Button variant="outline" size="icon-sm" aria-label={title} />}>
           <Pencil className="size-4 text-[#2E3094]" />

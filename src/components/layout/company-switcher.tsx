@@ -50,6 +50,8 @@ export function CompanySwitcher({ company, companies }: { company: string; compa
         aria-label={`Company: ${company}. Change company`}
         className="flex items-center gap-1.5 rounded-full border border-[#E3E5F1] bg-white px-3 py-1.5 text-[13px] font-medium text-[#2E3094] transition-colors outline-none hover:bg-[#F3F4FB] focus-visible:ring-2 focus-visible:ring-[#00A3E0]/40 data-[pending=true]:opacity-60"
         data-pending={pending}
+        disabled={pending}
+        aria-busy={pending || undefined}
       >
         <Building2 className="size-4" />
         <span className="max-w-40 truncate">{shortCompany(company)}</span>

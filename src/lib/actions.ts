@@ -363,6 +363,8 @@ export const saveRentalTenant = async (values: FormValues) => run<string>("save_
 export const assignRentalTenant = async (unit: string, values: FormValues) => run<string>("assign_rental_tenant", { unit, ...clean(values) })
 export const endRentalTenancy = async (unit: string, values: FormValues) => run<string>("end_rental_tenancy", { unit, ...clean(values) })
 export const setUnitRent = async (unit: string, values: FormValues) => run<string>("set_unit_rent", { unit, monthly_rent: values.monthly_rent || 0 })
+export const startRentBilling = async (unit: string, values: FormValues) => run<string[]>("start_rent_billing", { unit, ...clean(values) })
+export const stopRentBilling = async (unit: string) => run<string>("stop_rent_billing", { unit })
 export const saveRentalUnit = async (values: FormValues) => run<string>("save_rental_unit", { data: clean(values) })
 export const saveRentalProperty = async (values: FormValues) => run<string>("save_rental_property", { data: clean(values) })
 export const sendRentRemindersNow = async () => run<{ sent: number; not_sent: { unit: string; why: string }[] }>("send_rent_reminders_now", {})

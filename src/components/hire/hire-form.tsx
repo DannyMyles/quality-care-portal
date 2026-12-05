@@ -115,6 +115,14 @@ export function HireForm({ hire }: { hire?: Hire }) {
   const [lines, setLines] = useState<Line[]>(startLines)
   const [error, setError] = useState<string | null>(null)
   const [pending, run] = useTransition()
+  const openChange = (next: boolean) => {
+    if (next) {
+      setValues(start())
+      setLines(startLines())
+      setError(null)
+    }
+    setOpen(next)
+  }
   const set = (field: string, value: string | boolean) => setValues((current) => ({ ...current, [field]: value }))
   const setLine = (key: number, change: Partial<Line>) => setLines((current) => current.map((line) => (line.key === key ? { ...line, ...change } : line)))
 
@@ -128,6 +136,7 @@ export function HireForm({ hire }: { hire?: Hire }) {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (pending) return // Enter pressed again while it's still saving
     if (!values.customer) return setError("Choose the customer from the list.")
     if (!chosen.length) return setError("Add the equipment being hired.")
     if (periods < 1) return setError(`Enter how many ${unit}s.`)
@@ -160,7 +169,7 @@ export function HireForm({ hire }: { hire?: Hire }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={openChange}>
       {hire ? (
         <DialogTrigger render={<Button variant="outline" size="icon-sm" aria-label="Edit hire" />}>
           <Pencil className="size-4 text-[#2E3094]" />

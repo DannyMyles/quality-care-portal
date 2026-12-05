@@ -55,6 +55,14 @@ export function InvoiceForm({ items, invoice }: { items: InvoiceItemOption[]; in
   const [lines, setLines] = useState<Line[]>(startLines)
   const [error, setError] = useState<string | null>(null)
   const [pending, run] = useTransition()
+  const openChange = (next: boolean) => {
+    if (next) {
+      setValues(start())
+      setLines(startLines())
+      setError(null)
+    }
+    setOpen(next)
+  }
   const set = (field: string, value: string) => setValues((current) => ({ ...current, [field]: value }))
   const setLine = (key: number, change: Partial<Line>) => setLines((current) => current.map((line) => (line.key === key ? { ...line, ...change } : line)))
   const chosen = lines.filter((line) => line.item_code)
@@ -63,6 +71,7 @@ export function InvoiceForm({ items, invoice }: { items: InvoiceItemOption[]; in
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (pending) return // Enter pressed again while it's still saving
     if (!values.customer) return setError("Choose the customer from the list.")
     if (!chosen.length) return setError("Add at least one line.")
     if (chosen.some((line) => !(Number(line.qty) > 0) || line.rate === "" || Number(line.rate) < 0)) return setError("Each line needs a quantity and a price.")
@@ -87,7 +96,7 @@ export function InvoiceForm({ items, invoice }: { items: InvoiceItemOption[]; in
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={openChange}>
       {invoice ? (
         <DialogTrigger render={<Button variant="outline" size="icon-sm" aria-label="Edit draft invoice" />}>
           <Pencil className="size-4 text-[#2E3094]" />

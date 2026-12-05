@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactElement } from "react"
+import { useState, type ReactElement } from "react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,8 +41,22 @@ export function ConfirmDialog({
   destructive,
   onConfirm,
 }: ConfirmDialogProps) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  // Close at once and run it once: the button that opened this shows the progress, and a second
+  // click can't send it twice.
+  const confirm = async () => {
+    if (busy) return
+    setBusy(true)
+    setOpen(false)
+    try {
+      await onConfirm()
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
-    <AlertDialog>
+    <AlertDialog open={open} onOpenChange={setOpen}>
       {triggerLabel ? <AlertDialogTrigger render={trigger}>{triggerLabel}</AlertDialogTrigger> : <AlertDialogTrigger render={trigger} />}
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -54,7 +68,8 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={confirm}
+            disabled={busy}
             className={cn(destructive && buttonVariants({ variant: "destructive" }))}
           >
             {confirmLabel}
