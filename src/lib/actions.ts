@@ -1,6 +1,7 @@
 "use server"
 
 import { cookies, headers } from "next/headers"
+import { NO_WORK } from "@/lib/tractor"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { cookieOptions, openSession, sealSession, SESSION_COOKIE, toSession, type TokenResponse } from "@/lib/auth/session"
@@ -325,6 +326,11 @@ export async function submitTractorJob(code: string, job: Record<string, string>
 }
 export const setTractorFormOpen = async (open: boolean) => run("set_tractor_form_open", { open: open ? 1 : 0 })
 export const newTractorFormLink = async () => run("new_tractor_form_link", {})
+export const addTractorOperator = async (values: FormValues) => run("add_tractor_operator", { name: values.name ?? "", phone: values.phone ?? "" })
+export const removeTractorOperator = async (id: string) => run("remove_tractor_operator", { id })
+export const saveTractorWorkType = async (id: string | null, values: FormValues) => run("save_tractor_work_type", { name: values.name ?? "", charge_basis: values.charge_basis === NO_WORK ? "" : (values.charge_basis ?? ""), item: values.item ?? "", ...(id ? { id } : {}) })
+export const removeTractorWorkType = async (id: string) => run("remove_tractor_work_type", { id })
+export const saveTractorFormText = async (values: FormValues) => run("save_tractor_form_text", { title: values.title ?? "", intro: values.intro ?? "" })
 export const approveTractorJob = async (name: string, values: FormValues) => run<string>("approve_tractor_job", { name, ...clean(values) })
 export const rejectTractorJob = async (name: string, values: FormValues) => run<string>("reject_tractor_job", { name, reason: values.reason ?? "" })
 export const deleteHire = async (name: string) => run<string>("delete_hire", { name })

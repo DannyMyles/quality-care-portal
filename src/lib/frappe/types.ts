@@ -488,7 +488,12 @@ export interface FeedbackInfo {
 export interface TractorFormInfo {
   found: boolean
   open?: boolean
-  natures?: string[]
+  title?: string
+  intro?: string
+  company?: string
+  currency?: string
+  natures?: { name: string; unit: string; worked: boolean }[]
+  operators?: { name: string; phone: string }[]
   today?: string
   contact: { phones: string; email: string }
 }
@@ -498,6 +503,11 @@ export interface TractorFormLink {
   qr: string
   open: boolean
   pending: number
+  operators: { id: string; name: string; phone: string }[]
+  work_types: { id: string; name: string; basis: string; unit: string; item: string }[]
+  bases: string[]
+  title: string
+  intro: string
 }
 
 export interface TractorJobReport {
