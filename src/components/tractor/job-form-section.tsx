@@ -3,13 +3,23 @@ import { CopyLink } from "@/components/forms/copy-link"
 import { FormDialog, type FormField } from "@/components/forms/form-dialog"
 import { Download } from "@/components/icons"
 import { RecordTable } from "@/components/shared/record-table"
-import { approveTractorJob, newTractorFormLink, rejectTractorJob, setTractorFormOpen } from "@/lib/actions"
+import { addTractorOperator, approveTractorJob, newTractorFormLink, rejectTractorJob, removeTractorOperator, removeTractorWorkType, saveTractorFormText, saveTractorWorkType, setTractorFormOpen } from "@/lib/actions"
 import { formatDate, formatKes } from "@/lib/format"
 import type { Page, TractorFormLink, TractorJobReport } from "@/lib/frappe/types"
+import { NO_WORK } from "@/lib/tractor"
 
-const BASES = ["Acres", "Hours", "Trips", "Days", "Fixed Price"].map((value) => ({ value, label: value }))
+type WorkType = TractorFormLink["work_types"][number]
 
-function approveFields(row: TractorJobReport): FormField[] {
+function workTypeFields(link: TractorFormLink, row?: WorkType): FormField[] {
+  return [
+    { name: "name", label: "Nature of work", required: true, full: true, initial: row?.name ?? "", hint: "As the operator sees it, such as Transport." },
+    { name: "charge_basis", label: "Charged by", type: "select", required: true, options: [...link.bases.map((value) => ({ value, label: value })), { value: NO_WORK, label: "No work (nothing billed)" }], initial: row ? row.basis || NO_WORK : "" },
+    { name: "item", label: "Bill as", type: "lookup", lookup: "hire_item", initial: row?.item ?? "", hint: "The item on the invoice. Leave blank to choose when approving." },
+  ]
+}
+
+function approveFields(row: TractorJobReport, link: TractorFormLink): FormField[] {
+  const item = link.work_types.find((type) => type.name === row.nature_of_work)?.item ?? ""
   const rate = row.rate || (row.quantity ? Math.round((row.amount_charged / row.quantity) * 100) / 100 : row.amount_charged)
   return [
     row.customer_name
@@ -17,14 +27,15 @@ function approveFields(row: TractorJobReport): FormField[] {
       : { name: "customer", label: "Customer", type: "lookup", lookup: "customer", full: true, required: true, hint: "The operator didn't name the customer, so choose who to bill." },
     { name: "hire_date", label: "Date", type: "date", required: true, initial: row.hire_date },
     { name: "location", label: "Location", initial: row.location ?? "" },
-    { name: "charge_basis", label: "Charged by", type: "select", required: true, options: BASES, initial: row.charge_basis ?? "Fixed Price" },
+    { name: "item", label: "Bill as", type: "lookup", lookup: "hire_item", required: !item, initial: item, hint: item ? undefined : `Choose the item to bill ${row.nature_of_work ?? "this work"} as.` },
+    { name: "charge_basis", label: "Charged by", type: "select", required: true, options: link.bases.map((value) => ({ value, label: value })), initial: row.charge_basis ?? "" },
     { name: "quantity", label: "Quantity", type: "number", required: true, initial: row.quantity || 1 },
     { name: "rate", label: "Rate (KES)", type: "number", required: true, initial: rate, hint: `The operator reported ${formatKes(row.amount_charged)} in all.` },
   ]
 }
 
 function work(row: TractorJobReport) {
-  if (row.nature_of_work === "None") return "No work"
+  if (!row.charge_basis) return row.nature_of_work ?? "No work"
   const done = row.charge_basis ? `${row.quantity} ${row.charge_basis.toLowerCase()}` : `${row.quantity}`
   return `${row.nature_of_work ?? "Work"}: ${done}${row.rate ? ` at ${formatKes(row.rate)}` : ""}`
 }
@@ -73,19 +84,102 @@ export function TractorJobFormSection({ link, reports }: { link: TractorFormLink
           <p className="text-sm text-[#6A6C8C]">The form link needs the portal&apos;s address set on the site (portal_url).</p>
         )}
       </div>
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E3E5F1] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#12133D]">{link.title || "Untitled form"}</h3>
+            <p className="text-sm whitespace-pre-line text-[#6A6C8C]">{link.intro || "No introduction."}</p>
+          </div>
+          <FormDialog
+            title="The form's wording"
+            description="What operators see at the top of the form."
+            triggerLabel="Edit wording"
+            submitLabel="Save"
+            success="Form wording saved"
+            size="sm"
+            variant="outline"
+            showPlus={false}
+            fields={[
+              { name: "title", label: "Title", required: true, full: true, initial: link.title },
+              { name: "intro", label: "Introduction", type: "textarea", full: true, initial: link.intro },
+            ]}
+            action={saveTractorFormText}
+          />
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E3E5F1] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#12133D]">Nature of work</h3>
+            <p className="text-sm text-[#6A6C8C]">The choices operators pick from, how each is charged and what it is billed as. The form asks the cost per trip, acre and so on to match.</p>
+          </div>
+          <FormDialog title="Add a choice of work" triggerLabel="Add choice" submitLabel="Add" success="Choice added" size="sm" fields={workTypeFields(link)} action={saveTractorWorkType.bind(null, null)} />
+        </div>
+        {link.work_types.length ? (
+          <ul className="flex flex-col divide-y divide-[#EEF0F8]">
+            {link.work_types.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <span className="font-medium">{row.name}</span>
+                  <span className="text-[#6A6C8C]">{row.basis ? ` · charged by ${row.basis.toLowerCase()}${row.item ? ` · billed as ${row.item}` : " · item chosen when approving"}` : " · no work, nothing billed"}</span>
+                </span>
+                <span className="flex gap-1">
+                  <FormDialog title={`Change ${row.name}`} triggerLabel="Edit" submitLabel="Save" success="Choice saved" size="sm" variant="ghost" showPlus={false} fields={workTypeFields(link, row)} action={saveTractorWorkType.bind(null, row.id)} />
+                  <ActionButton variant="ghost" size="sm" label="Remove" success={`${row.name} removed`} confirm={`Take ${row.name} off the form? Reports that used it keep it.`} action={removeTractorWorkType.bind(null, row.id)} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-[#B5152A]">No choices yet, so operators can&apos;t send a report. Add at least one.</p>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E3E5F1] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#12133D]">Operators on the form</h3>
+            <p className="text-sm text-[#6A6C8C]">Operators pick their name from this list and their phone fills in. Someone new can still type their name, and is added when you approve their report.</p>
+          </div>
+          <FormDialog
+            title="Add an operator"
+            description="They'll be able to pick their name on the daily report."
+            triggerLabel="Add operator"
+            submitLabel="Add"
+            success="Operator added"
+            size="sm"
+            fields={[
+              { name: "name", label: "Name", required: true },
+              { name: "phone", label: "Phone", type: "tel" },
+            ]}
+            action={addTractorOperator}
+          />
+        </div>
+        {link.operators.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {link.operators.map((row) => (
+              <li key={row.id} className="flex items-center gap-2 rounded-lg border border-[#E3E5F1] py-1 pr-1 pl-3 text-sm">
+                <span>{row.name}{row.phone ? <span className="text-[#6A6C8C]"> · {row.phone}</span> : null}</span>
+                <ActionButton variant="ghost" size="sm" label="Remove" success={`${row.name} removed from the list`} confirm={`Take ${row.name} off the list? Their past reports are kept.`} action={removeTractorOperator.bind(null, row.id)} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-[#6A6C8C]">No operators yet, so the form asks them to type their name.</p>
+        )}
+      </div>
       {reports.rows.length > 0 && (
         <RecordTable
           columns={[
             { header: "Report", cell: (row: TractorJobReport) => <span className="flex flex-col">{formatDate(row.hire_date)}<span className="text-xs text-[#6A6C8C]">{row.name}</span></span> },
             { header: "Work", cell: (row: TractorJobReport) => <span className="flex flex-col">{work(row)}<span className="text-xs text-[#6A6C8C]">{[row.customer_name, row.customer_phone, row.location].filter(Boolean).join(" · ")}</span></span>, wide: true },
-            { header: "Total", align: "right", cell: (row: TractorJobReport) => (row.nature_of_work === "None" ? "—" : formatKes(row.amount_charged)) },
+            { header: "Total", align: "right", cell: (row: TractorJobReport) => (!row.charge_basis ? "—" : formatKes(row.amount_charged)) },
             { header: "Costs", cell: (row: TractorJobReport) => <span className="max-w-xs text-sm whitespace-pre-line">{costs(row)}</span>, wide: true },
             { header: "Operator", cell: (row: TractorJobReport) => <span className="flex flex-col">{row.operator_name}<span className="text-xs text-[#6A6C8C]">{row.operator_phone ?? ""}</span></span>, wide: true },
             {
               header: "",
               cell: (row: TractorJobReport) => (
                 <span className="flex flex-wrap gap-2">
-                  {row.nature_of_work === "None" ? (
+                  {!row.charge_basis ? (
                     <ActionButton size="sm" label="Approve" success="Report approved" confirm="Approve this report? There was no work, so no tractor job is booked." action={approveTractorJob.bind(null, row.name, {})} />
                   ) : (
                     <FormDialog
@@ -96,7 +190,7 @@ export function TractorJobFormSection({ link, reports }: { link: TractorFormLink
                       success="Booked as a tractor job"
                       size="sm"
                       showPlus={false}
-                      fields={approveFields(row)}
+                      fields={approveFields(row, link)}
                       action={approveTractorJob.bind(null, row.name)}
                     />
                   )}
