@@ -3,9 +3,9 @@ import { AlertTriangle } from "@/components/icons"
 import { getTractorFormInfo } from "@/lib/frappe/client"
 import { TractorJobForm } from "./job-form"
 
-export const metadata: Metadata = { title: "Tractor job", robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: "Tractor daily report", robots: { index: false, follow: false } }
 
-/** Public: tractor operators open this from the link they were sent, and send in each job. */
+/** Public: tractor operators open this from the link they were sent, and send in each day's report. */
 export default async function TractorJobPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const info = await getTractorFormInfo(code)
@@ -24,13 +24,13 @@ export default async function TractorJobPage({ params }: { params: Promise<{ cod
     <div className="flex flex-col gap-5">
       <div>
         <p className="text-sm text-[#6A6C8C]">Tractor hire</p>
-        <h2 className="text-[26px] leading-tight font-bold text-[#12133D]">Record a tractor job</h2>
-        <p className="mt-1 text-sm text-[#6A6C8C]">Fill this in after each job. The office checks it before it is booked.</p>
+        <h2 className="text-[26px] leading-tight font-bold text-[#12133D]">Tractor daily report</h2>
+        <p className="mt-1 text-sm text-[#6A6C8C]">This form <strong>must</strong> be filled in daily, to keep tractor operations on track. The office checks each report.</p>
       </div>
       {info.open ? (
-        <TractorJobForm code={code} bases={info.bases ?? []} payments={info.payments ?? []} today={info.today ?? new Date().toISOString().slice(0, 10)} />
+        <TractorJobForm code={code} natures={info.natures ?? []} today={info.today ?? new Date().toISOString().slice(0, 10)} />
       ) : (
-        <p role="status" className="rounded-xl bg-[#F5C400]/20 px-3 py-3 text-sm text-[#755A00]">This form isn&apos;t taking jobs at the moment. Please call the office.</p>
+        <p role="status" className="rounded-xl bg-[#F5C400]/20 px-3 py-3 text-sm text-[#755A00]">This form isn&apos;t taking reports at the moment. Please call the office.</p>
       )}
       {contact}
     </div>
