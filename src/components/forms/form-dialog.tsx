@@ -135,6 +135,7 @@ export function FormDialog({
   const [values, setValues] = useState<Record<string, string>>(initial)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const saving = useRef(false)
   const set = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }))
   // Each time it opens it starts afresh, from the record as it is now: nothing left over from last time.
   const openChange = (next: boolean) => {
@@ -148,16 +149,20 @@ export function FormDialog({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    if (pending) return // Enter pressed again while it's still saving
+    // Set at once, unlike `pending`: a second click or Enter before the page re-renders doesn't save twice.
+    if (saving.current) return
     const missing = fields.find((field) => field.required && !isHidden(field) && !values[field.name])
     if (missing) {
       setError(`${missing.label} is needed${missing.type === "lookup" ? ". Choose one from the list" : ""}.`)
       return
     }
     setError(null)
+    saving.current = true
     start(async () => {
       const shown = fields.filter((field) => !isHidden(field))
-      const result = await action(Object.fromEntries(shown.map((field) => [field.name, values[field.name]])))
+      const result = await action(Object.fromEntries(shown.map((field) => [field.name, values[field.name]]))).finally(() => {
+        saving.current = false
+      })
       if (!result.ok) {
         setError(result.error)
         return

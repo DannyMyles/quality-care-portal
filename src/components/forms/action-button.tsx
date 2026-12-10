@@ -1,6 +1,6 @@
 "use client"
 
-import { useTransition, type ComponentProps } from "react"
+import { useRef, useTransition, type ComponentProps } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
@@ -34,18 +34,30 @@ export function ActionButton({
   const router = useRouter()
   const [pending, start] = useTransition()
 
-  const run = () =>
+  // Set at once, unlike `pending`, so a second click before the page re-renders can't run the action twice.
+  const running = useRef(false)
+  const run = () => {
+    if (running.current) return
+    running.current = true
     start(async () => {
-      const result = await action()
-      if (!result.ok) {
-        toast.error(result.error)
-        return
+      try {
+        await act()
+      } finally {
+        running.current = false
       }
-      toast.success(success)
-      const value = Array.isArray(result.data) ? result.data[0] : result.data
-      if (goTo) router.push(goTo.replace("{result}", encodeURIComponent(String(value))))
-      else router.refresh()
     })
+  }
+  const act = async () => {
+    const result = await action()
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+    toast.success(success)
+    const value = Array.isArray(result.data) ? result.data[0] : result.data
+    if (goTo) router.push(goTo.replace("{result}", encodeURIComponent(String(value))))
+    else router.refresh()
+  }
 
   const button = (
     <LoadingButton loading={pending} variant={variant} size={size} onClick={confirm ? undefined : run} {...(icon ? { "aria-label": label, title: label, className: "gap-0 px-3" } : {})}>

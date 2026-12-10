@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { submitTractorJob } from "@/lib/actions"
 
-const UNITS: Record<string, string> = { Acres: "How many acres?", Hours: "How many hours?", Trips: "How many trips?", Days: "How many days?", "Fixed Price": "How many jobs?" }
+const UNIT: Record<string, string> = { Transport: "trip", Ploughing: "acre" }
 const NAME_KEY = "tractor-job-operator"
 
 function remembered() {
@@ -47,41 +47,61 @@ function Field({ id, label, required, hint, children }: { id: string; label: str
   )
 }
 
-export function TractorJobForm({ code, bases, payments, today }: { code: string; bases: string[]; payments: string[]; today: string }) {
-  const blank = { hire_date: today, customer_name: "", customer_phone: "", location: "", charge_basis: "Acres", quantity: "", amount_charged: "", payment: "Not paid yet", mpesa_code: "", notes: "" }
+function Money({ id, label, required, hint, value, onChange }: { id: string; label: string; required?: boolean; hint?: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <Field id={id} label={label} required={required} hint={hint}>
+      <Input id={id} type="number" inputMode="decimal" min="0" step="any" value={value} onChange={(event) => onChange(event.target.value)} />
+    </Field>
+  )
+}
+
+const answered = (value: string) => value.trim() !== "" && Number(value) >= 0
+
+/** The office's daily report, as its Google Form asked it: the day's work, fuel and any extra cost. */
+export function TractorJobForm({ code, natures, today }: { code: string; natures: string[]; today: string }) {
+  const blank = { hire_date: today, nature_of_work: "", rate: "", amount_charged: "", customer_name: "", customer_phone: "", fuel_litres: "", fuel_cost: "", extra_cost: "", extra_cost_for: "" }
   const [operator, setOperator] = useState<{ name?: string; phone?: string }>({})
   const [job, setJob] = useState(blank)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
   const [pending, start] = useTransition()
-  // The operator's name and phone from their last job, so they needn't type them each time.
+  // The operator's name and phone from their last report, so they needn't type them each time.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is only readable after the first render
   useEffect(() => setOperator((current) => (current.name ? current : remembered())), [])
   const set = (field: keyof typeof blank) => (value: string) => {
     setJob((current) => ({ ...current, [field]: value }))
     setError(null)
   }
+  const unit = UNIT[job.nature_of_work]
+  const worked = Boolean(unit)
+  const units = worked && Number(job.rate) > 0 && Number(job.amount_charged) > 0 ? Math.round((Number(job.amount_charged) / Number(job.rate)) * 100) / 100 : null
 
   if (sent) {
     return (
       <div role="status" className="flex flex-col items-center gap-3 rounded-xl bg-[#0AC6A2]/15 px-4 py-6 text-center text-[#056D59]">
         <CheckCircle2 className="size-8" />
-        <p className="font-semibold">Job sent. Thank you</p>
-        <p className="text-sm">The office will check it and book it. Your reference is <strong>{sent}</strong>.</p>
-        <Button variant="outline" onClick={() => { setJob(blank); setSent(null) }}>Send another job</Button>
+        <p className="font-semibold">Report sent. Thank you</p>
+        <p className="text-sm">The office will check it. Your reference is <strong>{sent}</strong>.</p>
+        <Button variant="outline" onClick={() => { setJob(blank); setSent(null) }}>Send another report</Button>
       </div>
     )
   }
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (pending) return
     if (!operator.name?.trim()) return setError("Enter your name.")
-    if (!job.customer_name.trim()) return setError("Enter the customer's name.")
-    if (!(Number(job.quantity) > 0)) return setError(UNITS[job.charge_basis] ?? "Enter how much work was done.")
-    if (!(Number(job.amount_charged) > 0)) return setError("Enter the amount charged.")
+    if (!job.hire_date) return setError("Enter the date.")
+    if (!job.nature_of_work) return setError("Choose the nature of work.")
+    if (worked && !(Number(job.rate) > 0)) return setError(`Enter the cost per ${unit}.`)
+    if (worked && !(Number(job.amount_charged) > 0)) return setError("Enter the total cost for transport/acres.")
+    if (!answered(job.fuel_cost)) return setError("Enter the total fuel cost. Put 0 if there was none.")
+    if (!answered(job.extra_cost)) return setError("Enter any extra cost for service/damage. Put 0 if there was none.")
+    if (Number(job.extra_cost) > 0 && !job.extra_cost_for.trim()) return setError("Say what the extra cost is for.")
     setError(null)
+    const work = worked ? {} : { rate: "", amount_charged: "", customer_name: "", customer_phone: "" }
     start(async () => {
-      const result = await submitTractorJob(code, { ...job, operator_name: operator.name ?? "", operator_phone: operator.phone ?? "" })
+      const result = await submitTractorJob(code, { ...job, ...work, operator_name: operator.name ?? "", operator_phone: operator.phone ?? "" })
       if (!result.ok) return setError(result.error)
       try {
         localStorage.setItem(NAME_KEY, JSON.stringify(operator))
@@ -102,40 +122,36 @@ export function TractorJobForm({ code, bases, payments, today }: { code: string;
           <Input id="operator_phone" type="tel" value={operator.phone ?? ""} autoComplete="tel" onChange={(event) => setOperator((current) => ({ ...current, phone: event.target.value }))} />
         </Field>
       </div>
-      <Field id="hire_date" label="Date of the job" required>
+      <Field id="hire_date" label="Date" required>
         <Input id="hire_date" type="date" value={job.hire_date} max={today} required onChange={(event) => set("hire_date")(event.target.value)} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="customer_name" label="Customer's name" required>
-          <Input id="customer_name" value={job.customer_name} onChange={(event) => set("customer_name")(event.target.value)} />
-        </Field>
-        <Field id="customer_phone" label="Customer's phone">
-          <Input id="customer_phone" type="tel" value={job.customer_phone} onChange={(event) => set("customer_phone")(event.target.value)} />
-        </Field>
-      </div>
-      <Field id="location" label="Where was the job?">
-        <Input id="location" value={job.location} placeholder="Village, farm or area" onChange={(event) => set("location")(event.target.value)} />
-      </Field>
-      <Choice name="charge_basis" label="Charged by" options={bases} value={job.charge_basis} onChange={set("charge_basis")} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="quantity" label={UNITS[job.charge_basis] ?? "How much?"} required>
-          <Input id="quantity" type="number" inputMode="decimal" min="0" step="any" value={job.quantity} onChange={(event) => set("quantity")(event.target.value)} />
-        </Field>
-        <Field id="amount_charged" label="Total charged (KES)" required>
-          <Input id="amount_charged" type="number" inputMode="decimal" min="0" step="any" value={job.amount_charged} onChange={(event) => set("amount_charged")(event.target.value)} />
-        </Field>
-      </div>
-      <Choice name="payment" label="Paid how" options={payments} value={job.payment} onChange={set("payment")} />
-      {job.payment === "M-Pesa" && (
-        <Field id="mpesa_code" label="M-Pesa code" hint="From the customer's M-Pesa message, such as SLK4H7Q2P9.">
-          <Input id="mpesa_code" value={job.mpesa_code} autoCapitalize="characters" onChange={(event) => set("mpesa_code")(event.target.value)} />
-        </Field>
+      <Choice name="nature_of_work" label="Nature of work" options={natures} value={job.nature_of_work} onChange={set("nature_of_work")} />
+      {worked && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Money id="rate" label="Cost per acre/trip? (KES)" required value={job.rate} onChange={set("rate")} />
+            <Money id="amount_charged" label="Total cost for transport/acres (KES)" required value={job.amount_charged} onChange={set("amount_charged")} hint={units !== null ? `That is ${units} ${unit}${units === 1 ? "" : "s"}.` : undefined} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="customer_name" label="Customer's name" hint="Who the work was for, if you know.">
+              <Input id="customer_name" value={job.customer_name} onChange={(event) => set("customer_name")(event.target.value)} />
+            </Field>
+            <Field id="customer_phone" label="Customer's phone">
+              <Input id="customer_phone" type="tel" value={job.customer_phone} onChange={(event) => set("customer_phone")(event.target.value)} />
+            </Field>
+          </div>
+        </>
       )}
-      <Field id="notes" label="Anything else?" hint="Fuel bought, a breakdown, part payment and so on.">
-        <Textarea id="notes" value={job.notes} maxLength={1000} onChange={(event) => set("notes")(event.target.value)} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Money id="fuel_litres" label="How many litres refilled?" value={job.fuel_litres} onChange={set("fuel_litres")} />
+        <Money id="fuel_cost" label="Total fuel cost? (KES)" required hint="Put 0 if no fuel was bought." value={job.fuel_cost} onChange={set("fuel_cost")} />
+      </div>
+      <Money id="extra_cost" label="Any extra cost for service/damage? (KES)" required hint="Put 0 if there was none." value={job.extra_cost} onChange={set("extra_cost")} />
+      <Field id="extra_cost_for" label="What is the extra cost for?" required={Number(job.extra_cost) > 0}>
+        <Textarea id="extra_cost_for" value={job.extra_cost_for} maxLength={1000} onChange={(event) => set("extra_cost_for")(event.target.value)} />
       </Field>
       {error && <p role="alert" className="rounded-lg bg-[#EB2239]/10 px-3 py-2 text-sm text-[#87000A]">{error}</p>}
-      <LoadingButton type="submit" loading={pending} loadingText="Sending" className="h-11">Send job</LoadingButton>
+      <LoadingButton type="submit" loading={pending} loadingText="Sending" className="h-11">Send report</LoadingButton>
     </form>
   )
 }

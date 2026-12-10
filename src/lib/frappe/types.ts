@@ -488,8 +488,7 @@ export interface FeedbackInfo {
 export interface TractorFormInfo {
   found: boolean
   open?: boolean
-  bases?: string[]
-  payments?: string[]
+  natures?: string[]
   today?: string
   contact: { phones: string; email: string }
 }
@@ -508,13 +507,19 @@ export interface TractorJobReport {
   operator_name: string
   operator_phone?: string | null
   hire_date: string
-  customer_name: string
+  nature_of_work?: "Transport" | "Ploughing" | "None" | null
+  customer_name?: string | null
   customer_phone?: string | null
   location?: string | null
-  charge_basis: string
+  charge_basis?: string | null
   quantity: number
+  rate?: number | null
   amount_charged: number
-  payment: string
+  fuel_litres?: number | null
+  fuel_cost?: number | null
+  extra_cost?: number | null
+  extra_cost_for?: string | null
+  payment?: string | null
   mpesa_code?: string | null
   notes?: string | null
   tractor_hire_log?: string | null
